@@ -1,0 +1,191 @@
+let auth0Client = null;
+let cart = [];
+
+const MENU = [
+  { id: 1, name: "Margherita", price: 12.99, emoji: "🧑‍🍳" },
+  { id: 2, name: "Pepperoni", price: 14.99, emoji: "🍕" },
+  { id: 3, name: "Developer Special", price: 16.99, emoji: "💻" },
+];
+
+async function init() {
+  try {
+    auth0Client = await auth0.createAuth0Client({
+      domain: window.PIZZA42_CONFIG.domain,
+      clientId: window.PIZZA42_CONFIG.clientId,
+      authorizationParams: {
+        redirect_uri: window.location.origin,
+        audience: window.PIZZA42_CONFIG.audience,
+        scope: window.PIZZA42_CONFIG.scope,
+      },
+    });
+  } catch (e) {
+    console.error("Auth0 init failed:", e);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<p class="warn">Auth0 failed to initialize. Check config.js.</p>'
+    );
+    return;
+  }
+
+  if (location.search.includes("code=") && location.search.includes("state=")) {
+    try {
+      await auth0Client.handleRedirectCallback();
+    } catch (e) {
+      console.error("Login callback failed:", e);
+      document.getElementById("order-result").textContent = "Login failed, please try again.";
+    }
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  renderMenu();
+  await render();
+}
+
+async function render() {
+  const isAuthenticated = await auth0Client.isAuthenticated();
+
+  document.getElementById("btn-login").classList.toggle("hidden", isAuthenticated);
+  document.getElementById("btn-logout").classList.toggle("hidden", !isAuthenticated);
+  document.getElementById("profile").classList.toggle("hidden", !isAuthenticated);
+
+  if (!isAuthenticated) return;
+
+  const user = await auth0Client.getUser();
+  document.getElementById("user-name").textContent = user.name || user.nickname || "Customer";
+  document.getElementById("user-email").textContent = user.email || "";
+
+  const gateMsg = document.getElementById("gate-message");
+  const orderBtn = document.getElementById("btn-order");
+  if (user.email_verified) {
+    gateMsg.textContent = "✅ Email verified — you can place an order.";
+    gateMsg.className = "ok";
+    orderBtn.disabled = false;
+  } else {
+    gateMsg.textContent = "⚠️ Please verify your email before ordering.";
+    gateMsg.className = "warn";
+    orderBtn.disabled = true;
+  }
+
+  renderOrders(user);
+}
+
+function renderMenu() {
+  const menu = document.getElementById("menu");
+  menu.innerHTML = "";
+  MENU.forEach((pizza) => {
+    const row = document.createElement("div");
+    row.className = "menu-item";
+    row.innerHTML =
+      `<span class="meta">${pizza.emoji} <strong>${pizza.name}</strong> — $${pizza.price.toFixed(2)}</span>`;
+    const btn = document.createElement("button");
+    btn.textContent = "Add to cart";
+    btn.addEventListener("click", () => addToCart(pizza));
+    row.appendChild(btn);
+    menu.appendChild(row);
+  });
+}
+
+function addToCart(pizza) {
+  cart.push(pizza);
+  renderCart();
+}
+
+function renderCart() {
+  const list = document.getElementById("cart");
+  const totalEl = document.getElementById("cart-total");
+  list.innerHTML = "";
+  if (cart.length === 0) {
+    totalEl.textContent = "Cart is empty.";
+    return;
+  }
+  cart.forEach((item, idx) => {
+    const li = document.createElement("li");
+    li.textContent = `${item.emoji} ${item.name} — $${item.price.toFixed(2)} `;
+    const rm = document.createElement("button");
+    rm.textContent = "Remove";
+    rm.addEventListener("click", () => {
+      cart.splice(idx, 1);
+      renderCart();
+    });
+    li.appendChild(rm);
+    list.appendChild(li);
+  });
+  const total = cart.reduce((s, i) => s + i.price, 0);
+  totalEl.textContent = `Total: $${total.toFixed(2)}`;
+}
+
+function renderOrders(user) {
+  const list = document.getElementById("orders");
+  const orders = user["https://pizza42.com/orders"] || [];
+  list.innerHTML = "";
+  if (orders.length === 0) {
+    list.innerHTML = "<li>No orders yet.</li>";
+    return;
+  }
+  orders.slice().reverse().forEach((o) => {
+    const names = (o.items || []).map((i) => i.name).join(", ");
+    const li = document.createElement("li");
+    const d = new Date(o.date).toLocaleDateString();
+    li.textContent = `🍕 ${o.orderId} · ${d} · $${o.total} · ${names}`;
+    list.appendChild(li);
+  });
+}
+
+async function placeOrder() {
+  const resultEl = document.getElementById("order-result");
+  const user = await auth0Client.getUser();
+
+  if (!user.email_verified) {
+    resultEl.textContent = "⚠️ Please verify your email before ordering.";
+    resultEl.className = "warn";
+    return;
+  }
+  if (cart.length === 0) {
+    resultEl.textContent = "Your cart is empty.";
+    resultEl.className = "warn";
+    return;
+  }
+
+  resultEl.textContent = "Placing order…";
+  resultEl.className = "";
+  try {
+    const token = await auth0Client.getTokenSilently();
+    const total = cart.reduce((s, i) => s + i.price, 0).toFixed(2);
+    const res = await fetch(`${window.PIZZA42_CONFIG.apiBaseUrl}/api/orders`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        items: cart.map((i) => ({ id: i.id, name: i.name, price: i.price })),
+        total,
+        date: new Date().toISOString(),
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      resultEl.textContent = `✅ Order ${data.orderId} placed! It appears in history after your next login.`;
+      resultEl.className = "ok";
+      cart = [];
+      renderCart();
+    } else {
+      resultEl.textContent = `❌ ${data.message || "Order failed."}`;
+      resultEl.className = "warn";
+    }
+  } catch (e) {
+    console.error("Order error:", e);
+    resultEl.textContent = "❌ Network error placing order.";
+    resultEl.className = "warn";
+  }
+}
+
+document.getElementById("btn-login").addEventListener("click", () =>
+  auth0Client.loginWithRedirect()
+);
+document.getElementById("btn-logout").addEventListener("click", () =>
+  auth0Client.logout({ logoutParams: { returnTo: window.location.origin } })
+);
+document.getElementById("btn-order").addEventListener("click", placeOrder);
+
+init();

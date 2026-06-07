@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pizza 42 — OAuth 2.0 / OIDC Login Flow</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 30px auto; padding: 0 16px; color: #222; }
+    h1 { font-size: 1.6rem; }
+    .legend { background: #f6f6f8; border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 0.95rem; }
+    .legend b { color: #5b3bb5; }
+    .note { color: #666; font-size: 0.9rem; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <h1>🍕 Pizza 42 — OAuth 2.0 / OIDC Login Flow (Authorization Code + PKCE)</h1>
+
+  <div class="legend">
+    <p><b>OAuth 2.0</b> = authorization ("what can this app do?") → <b>access token</b>.
+       <b>OIDC</b> = authentication layer on top ("who is this user?") → <b>ID token</b>.</p>
+    <p><b>PKCE</b> (Proof Key for Code Exchange) protects the public SPA: a one-time secret proves the
+       app that started the login is the one finishing it.</p>
+    <p>⭐ <b>Actions</b> run <i>after</i> authentication but <i>before</i> tokens are issued — the hook where custom claims are injected.</p>
+  </div>
+
+  <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor U as Customer (Browser + SPA)
+    participant A as Auth0 (Authorization Server / IdP)
+    participant API as Pizza 42 API (Part B - later)
+
+    U->>U: Click "Log in" → generate PKCE<br/>code_verifier + code_challenge
+    U->>A: GET /authorize<br/>response_type=code, scope=openid profile email,<br/>state, code_challenge (S256), redirect_uri
+    A-->>U: Universal Login page
+    U->>A: Authenticate (password / Google / passkey)
+    Note over A: ⭐ Run post-login ACTIONS<br/>(enrich token with custom claims) — Part A
+    A-->>U: Redirect back: ?code=...&state=...
+    U->>U: Verify state matches (anti-CSRF)
+    U->>A: POST /oauth/token<br/>code + code_verifier (PKCE proof)
+    Note over A: Verify PKCE, mint tokens
+    A-->>U: ID token (OIDC: who + email_verified)
+    A-->>U: Access token (OAuth: scopes = what)
+    A-->>U: Refresh token
+    U->>U: Read ID token claims →<br/>email_verified? gate Place Order on/off
+    rect rgb(245,245,250)
+    U->>API: (LATER) Call API with access token
+    API->>A: Fetch public keys (JWKS)
+    API->>API: Verify signature + check scope (create:orders)
+    API-->>U: Order accepted
+    end
+  </pre>
+
+  <p class="note">Tip: open this file in a browser; right-click → screenshot, or use your OS screenshot tool, for slides/interview notes.</p>
+
+  <script>mermaid.initialize({ startOnLoad: true, sequence: { useMaxWidth: true } });</script>
+</body>
+</html>

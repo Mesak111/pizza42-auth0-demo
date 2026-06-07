@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pizza 42</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 2rem; }
+    h3 { margin-top: 24px; }
+    button { font-size: 1rem; padding: 8px 16px; margin-right: 8px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #profile { margin: 16px 0; }
+    .hidden { display: none; }
+    .warn { color: #b00; }
+    .ok { color: #080; }
+    .menu-item { border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
+    .menu-item .meta { font-size: 0.95rem; }
+    #cart, #orders { list-style: none; padding-left: 0; }
+    #cart li, #orders li { padding: 4px 0; border-bottom: 1px solid #eee; }
+    #cart-total { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>🍕 Pizza 42</h1>
+
+  <div id="auth-buttons">
+    <button id="btn-login">Log in</button>
+    <button id="btn-logout" class="hidden">Log out</button>
+  </div>
+
+  <div id="profile" class="hidden">
+    <p>Signed in as <strong id="user-name"></strong> (<span id="user-email"></span>)</p>
+    <p id="gate-message"></p>
+
+    <h3>Menu</h3>
+    <div id="menu"></div>
+
+    <h3>Cart</h3>
+    <ul id="cart"></ul>
+    <p id="cart-total">Cart is empty.</p>
+    <button id="btn-order" disabled>Place Order</button>
+    <p id="order-result"></p>
+
+    <h3>Your order history</h3>
+    <ul id="orders"></ul>
+  </div>
+
+  <!-- Auth0 SPA SDK v2 from CDN -->
+  <script src="https://cdn.auth0.com/js/auth0-spa-js/2.1/auth0-spa-js.production.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

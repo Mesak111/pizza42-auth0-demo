@@ -1,0 +1,13 @@
+# Secrets — never commit
+api/.env
+.env
+
+# Dependencies
+node_modules/
+api/node_modules/
+
+# Build/zip artifacts
+*.zip
+
+# OS
+.DS_Store
