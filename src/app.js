@@ -1,10 +1,11 @@
 let auth0Client = null;
 let cart = [];
+let vegetarian = false;
 
 const MENU = [
-  { id: 1, name: "Margherita", price: 12.99, emoji: "🧑‍🍳" },
-  { id: 2, name: "Pepperoni", price: 14.99, emoji: "🍕" },
-  { id: 3, name: "Developer Special", price: 16.99, emoji: "💻" },
+  { id: 1, name: "Margherita", price: 12.99, emoji: "🧑‍🍳", veg: true },
+  { id: 2, name: "Pepperoni", price: 14.99, emoji: "🍕", veg: false },
+  { id: 3, name: "Developer Special", price: 16.99, emoji: "💻", veg: true },
 ];
 
 async function init() {
@@ -66,13 +67,18 @@ async function render() {
     orderBtn.disabled = true;
   }
 
+  // Dietary preference from user_metadata (surfaced by the Action)
+  vegetarian = user["https://pizza42.com/vegetarian"] === true;
+  document.getElementById("veg-toggle").checked = vegetarian;
+  renderMenu();
+
   renderOrders(user);
 }
 
 function renderMenu() {
   const menu = document.getElementById("menu");
   menu.innerHTML = "";
-  MENU.forEach((pizza) => {
+  MENU.filter((pizza) => !vegetarian || pizza.veg).forEach((pizza) => {
     const row = document.createElement("div");
     row.className = "menu-item";
     row.innerHTML =
@@ -187,5 +193,33 @@ document.getElementById("btn-logout").addEventListener("click", () =>
   auth0Client.logout({ logoutParams: { returnTo: window.location.origin } })
 );
 document.getElementById("btn-order").addEventListener("click", placeOrder);
+
+async function setVegetarian(value) {
+  vegetarian = value;
+  renderMenu();
+  if (vegetarian) {
+    // drop any meat items already in the cart
+    cart = cart.filter((i) => i.veg);
+    renderCart();
+  }
+  // Persist to user_metadata via the backend (writes only the caller's own profile)
+  try {
+    const token = await auth0Client.getTokenSilently();
+    await fetch(`${window.PIZZA42_CONFIG.apiBaseUrl}/api/preferences`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ vegetarian }),
+    });
+  } catch (e) {
+    console.error("Save preference failed:", e);
+  }
+}
+
+document.getElementById("veg-toggle").addEventListener("change", (e) =>
+  setVegetarian(e.target.checked)
+);
 
 init();

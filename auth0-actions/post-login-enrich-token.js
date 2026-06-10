@@ -19,4 +19,10 @@ exports.onExecutePostLogin = async (event, api) => {
   // order history on the ID token (read from app_metadata)
   const orders = event.user.app_metadata?.orders || [];
   api.idToken.setCustomClaim(`${namespace}/orders`, orders);
+
+  // dietary preference on the ID token (read from user_metadata)
+  api.idToken.setCustomClaim(
+    `${namespace}/vegetarian`,
+    event.user.user_metadata?.vegetarian === true
+  );
 };
