@@ -6,15 +6,33 @@
   <title>Pizza 42</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
-    h1 { font-size: 2rem; }
+    h1 { font-size: 2rem; margin: 0; }
     h3 { margin-top: 24px; }
+    h4 { margin: 16px 0 6px; }
     button { font-size: 1rem; padding: 8px 16px; margin-right: 8px; cursor: pointer; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    #profile { margin: 16px 0; }
     .hidden { display: none; }
     .warn { color: #b00; }
     .ok { color: #080; }
-    #profile-token { background: #f6f6f8; border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; }
+
+    .topbar { display: flex; justify-content: space-between; align-items: center; }
+    .auth-area { position: relative; }
+    #avatar {
+      width: 46px; height: 46px; border-radius: 50%; padding: 0; margin: 0;
+      border: 2px solid #5b3bb5; background: #5b3bb5 center/cover no-repeat;
+      color: #fff; font-weight: bold; font-size: 1.15rem; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #profile-panel {
+      position: absolute; right: 0; top: 58px; width: 340px; max-width: 86vw;
+      background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18); z-index: 10; text-align: left;
+    }
+    #profile-token {
+      background: #f6f6f8; border: 1px solid #ddd; border-radius: 8px; padding: 10px;
+      font-size: 0.75rem; white-space: pre-wrap; word-break: break-all;
+      max-height: 260px; overflow: auto;
+    }
     .menu-item { border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
     .menu-item .meta { font-size: 0.95rem; }
     #cart, #orders { list-style: none; padding-left: 0; }
@@ -23,20 +41,28 @@
   </style>
 </head>
 <body>
-  <h1>🍕 Pizza 42</h1>
+  <header class="topbar">
+    <h1>🍕 Pizza 42</h1>
+    <div class="auth-area">
+      <button id="btn-login">Log in</button>
+      <button id="avatar" class="hidden" title="My profile">U</button>
 
-  <div id="auth-buttons">
-    <button id="btn-login">Log in</button>
-    <button id="btn-logout" class="hidden">Log out</button>
-  </div>
+      <div id="profile-panel" class="hidden">
+        <p>Signed in as <strong id="user-name"></strong><br /><span id="user-email"></span></p>
+        <p id="gate-message"></p>
 
-  <div id="profile" class="hidden">
-    <p>Signed in as <strong id="user-name"></strong> (<span id="user-email"></span>)</p>
-    <p id="gate-message"></p>
+        <button id="btn-token">My ID token</button>
+        <pre id="profile-token" class="hidden"></pre>
 
-    <button id="btn-profile">My Profile (ID token)</button>
-    <pre id="profile-token" class="hidden"></pre>
+        <h4>My orders</h4>
+        <ul id="orders"></ul>
 
+        <button id="btn-logout">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="shop" class="hidden">
     <h3>Menu</h3>
     <label><input type="checkbox" id="veg-toggle" /> 🥗 Vegetarian (hide meat pizzas)</label>
     <div id="menu"></div>
@@ -46,9 +72,6 @@
     <p id="cart-total">Cart is empty.</p>
     <button id="btn-order" disabled>Place Order</button>
     <p id="order-result"></p>
-
-    <h3>Your order history</h3>
-    <ul id="orders"></ul>
   </div>
 
   <!-- Auth0 SPA SDK v2 from CDN -->

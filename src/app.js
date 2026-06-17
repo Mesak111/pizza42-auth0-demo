@@ -46,14 +46,27 @@ async function render() {
   const isAuthenticated = await auth0Client.isAuthenticated();
 
   document.getElementById("btn-login").classList.toggle("hidden", isAuthenticated);
-  document.getElementById("btn-logout").classList.toggle("hidden", !isAuthenticated);
-  document.getElementById("profile").classList.toggle("hidden", !isAuthenticated);
+  document.getElementById("avatar").classList.toggle("hidden", !isAuthenticated);
+  document.getElementById("shop").classList.toggle("hidden", !isAuthenticated);
 
-  if (!isAuthenticated) return;
+  if (!isAuthenticated) {
+    document.getElementById("profile-panel").classList.add("hidden");
+    return;
+  }
 
   const user = await auth0Client.getUser();
   document.getElementById("user-name").textContent = user.name || user.nickname || "Customer";
   document.getElementById("user-email").textContent = user.email || "";
+
+  // Avatar: Google profile picture, else first initial
+  const avatar = document.getElementById("avatar");
+  if (user.picture) {
+    avatar.style.backgroundImage = `url("${user.picture}")`;
+    avatar.textContent = "";
+  } else {
+    avatar.style.backgroundImage = "none";
+    avatar.textContent = (user.name || user.email || "U").trim().charAt(0).toUpperCase();
+  }
 
   const gateMsg = document.getElementById("gate-message");
   const orderBtn = document.getElementById("btn-order");
@@ -222,7 +235,13 @@ document.getElementById("veg-toggle").addEventListener("change", (e) =>
   setVegetarian(e.target.checked)
 );
 
-document.getElementById("btn-profile").addEventListener("click", async () => {
+// Avatar opens/closes the profile panel
+document.getElementById("avatar").addEventListener("click", () => {
+  document.getElementById("profile-panel").classList.toggle("hidden");
+});
+
+// Show/hide the decoded ID token inside the panel
+document.getElementById("btn-token").addEventListener("click", async () => {
   const pre = document.getElementById("profile-token");
   if (!pre.classList.contains("hidden")) {
     pre.classList.add("hidden"); // toggle off if already shown
