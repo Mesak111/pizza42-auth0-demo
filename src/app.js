@@ -222,4 +222,16 @@ document.getElementById("veg-toggle").addEventListener("change", (e) =>
   setVegetarian(e.target.checked)
 );
 
+document.getElementById("btn-profile").addEventListener("click", async () => {
+  const pre = document.getElementById("profile-token");
+  if (!pre.classList.contains("hidden")) {
+    pre.classList.add("hidden"); // toggle off if already shown
+    return;
+  }
+  const claims = await auth0Client.getIdTokenClaims();
+  const { __raw, ...readable } = claims; // drop the long raw JWT, show decoded claims
+  pre.textContent = JSON.stringify(readable, null, 2);
+  pre.classList.remove("hidden");
+});
+
 init();

@@ -14,6 +14,7 @@
     .hidden { display: none; }
     .warn { color: #b00; }
     .ok { color: #080; }
+    #profile-token { background: #f6f6f8; border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; }
     .menu-item { border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
     .menu-item .meta { font-size: 0.95rem; }
     #cart, #orders { list-style: none; padding-left: 0; }
@@ -32,6 +33,9 @@
   <div id="profile" class="hidden">
     <p>Signed in as <strong id="user-name"></strong> (<span id="user-email"></span>)</p>
     <p id="gate-message"></p>
+
+    <button id="btn-profile">My Profile (ID token)</button>
+    <pre id="profile-token" class="hidden"></pre>
 
     <h3>Menu</h3>
     <label><input type="checkbox" id="veg-toggle" /> 🥗 Vegetarian (hide meat pizzas)</label>
