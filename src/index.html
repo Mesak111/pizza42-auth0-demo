@@ -28,7 +28,7 @@
       background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 16px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.18); z-index: 10; text-align: left;
     }
-    #profile-token {
+    #profile-token, #access-token {
       background: #f6f6f8; border: 1px solid #ddd; border-radius: 8px; padding: 10px;
       font-size: 0.75rem; white-space: pre-wrap; word-break: break-all;
       max-height: 260px; overflow: auto;
@@ -55,6 +55,9 @@
 
         <button id="btn-token">My ID token</button>
         <pre id="profile-token" class="hidden"></pre>
+
+        <button id="btn-access">My API token (permissions)</button>
+        <pre id="access-token" class="hidden"></pre>
 
         <h4>My orders</h4>
         <ul id="orders"></ul>

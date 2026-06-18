@@ -253,4 +253,23 @@ document.getElementById("btn-token").addEventListener("click", async () => {
   pre.classList.remove("hidden");
 });
 
+// Decode a JWT's payload (base64url) without verifying — for display only
+function decodeJwtPayload(jwt) {
+  let p = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  p += "=".repeat((4 - (p.length % 4)) % 4);
+  return JSON.parse(decodeURIComponent(escape(atob(p))));
+}
+
+// Show/hide the decoded ACCESS token (the API token, with permissions)
+document.getElementById("btn-access").addEventListener("click", async () => {
+  const pre = document.getElementById("access-token");
+  if (!pre.classList.contains("hidden")) {
+    pre.classList.add("hidden");
+    return;
+  }
+  const token = await auth0Client.getTokenSilently();
+  pre.textContent = JSON.stringify(decodeJwtPayload(token), null, 2);
+  pre.classList.remove("hidden");
+});
+
 init();
