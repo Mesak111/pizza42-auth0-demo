@@ -1,10 +1,11 @@
 let auth0Client = null;
 let cart = [];
+let vegetarian = false;
 
 const MENU = [
-  { id: 1, name: "Margherita", price: 12.99, emoji: "🧑‍🍳" },
-  { id: 2, name: "Pepperoni", price: 14.99, emoji: "🍕" },
-  { id: 3, name: "Developer Special", price: 16.99, emoji: "💻" },
+  { id: 1, name: "Margherita", price: 12.99, emoji: "🧑‍🍳", veg: true },
+  { id: 2, name: "Pepperoni", price: 14.99, emoji: "🍕", veg: false },
+  { id: 3, name: "Developer Special", price: 16.99, emoji: "💻", veg: true },
 ];
 
 async function init() {
@@ -45,14 +46,27 @@ async function render() {
   const isAuthenticated = await auth0Client.isAuthenticated();
 
   document.getElementById("btn-login").classList.toggle("hidden", isAuthenticated);
-  document.getElementById("btn-logout").classList.toggle("hidden", !isAuthenticated);
-  document.getElementById("profile").classList.toggle("hidden", !isAuthenticated);
+  document.getElementById("avatar").classList.toggle("hidden", !isAuthenticated);
+  document.getElementById("shop").classList.toggle("hidden", !isAuthenticated);
 
-  if (!isAuthenticated) return;
+  if (!isAuthenticated) {
+    document.getElementById("profile-panel").classList.add("hidden");
+    return;
+  }
 
   const user = await auth0Client.getUser();
   document.getElementById("user-name").textContent = user.name || user.nickname || "Customer";
   document.getElementById("user-email").textContent = user.email || "";
+
+  // Avatar: Google profile picture, else first initial
+  const avatar = document.getElementById("avatar");
+  if (user.picture) {
+    avatar.style.backgroundImage = `url("${user.picture}")`;
+    avatar.textContent = "";
+  } else {
+    avatar.style.backgroundImage = "none";
+    avatar.textContent = (user.name || user.email || "U").trim().charAt(0).toUpperCase();
+  }
 
   const gateMsg = document.getElementById("gate-message");
   const orderBtn = document.getElementById("btn-order");
@@ -66,13 +80,18 @@ async function render() {
     orderBtn.disabled = true;
   }
 
+  // Dietary preference from user_metadata (surfaced by the Action)
+  vegetarian = user["https://pizza42.com/vegetarian"] === true;
+  document.getElementById("veg-toggle").checked = vegetarian;
+  renderMenu();
+
   renderOrders(user);
 }
 
 function renderMenu() {
   const menu = document.getElementById("menu");
   menu.innerHTML = "";
-  MENU.forEach((pizza) => {
+  MENU.filter((pizza) => !vegetarian || pizza.veg).forEach((pizza) => {
     const row = document.createElement("div");
     row.className = "menu-item";
     row.innerHTML =
@@ -187,5 +206,70 @@ document.getElementById("btn-logout").addEventListener("click", () =>
   auth0Client.logout({ logoutParams: { returnTo: window.location.origin } })
 );
 document.getElementById("btn-order").addEventListener("click", placeOrder);
+
+async function setVegetarian(value) {
+  vegetarian = value;
+  renderMenu();
+  if (vegetarian) {
+    // drop any meat items already in the cart
+    cart = cart.filter((i) => i.veg);
+    renderCart();
+  }
+  // Persist to user_metadata via the backend (writes only the caller's own profile)
+  try {
+    const token = await auth0Client.getTokenSilently();
+    await fetch(`${window.PIZZA42_CONFIG.apiBaseUrl}/api/preferences`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ vegetarian }),
+    });
+  } catch (e) {
+    console.error("Save preference failed:", e);
+  }
+}
+
+document.getElementById("veg-toggle").addEventListener("change", (e) =>
+  setVegetarian(e.target.checked)
+);
+
+// Avatar opens/closes the profile panel
+document.getElementById("avatar").addEventListener("click", () => {
+  document.getElementById("profile-panel").classList.toggle("hidden");
+});
+
+// Show/hide the decoded ID token inside the panel
+document.getElementById("btn-token").addEventListener("click", async () => {
+  const pre = document.getElementById("profile-token");
+  if (!pre.classList.contains("hidden")) {
+    pre.classList.add("hidden"); // toggle off if already shown
+    return;
+  }
+  const claims = await auth0Client.getIdTokenClaims();
+  const { __raw, ...readable } = claims; // drop the long raw JWT, show decoded claims
+  pre.textContent = JSON.stringify(readable, null, 2);
+  pre.classList.remove("hidden");
+});
+
+// Decode a JWT's payload (base64url) without verifying — for display only
+function decodeJwtPayload(jwt) {
+  let p = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  p += "=".repeat((4 - (p.length % 4)) % 4);
+  return JSON.parse(decodeURIComponent(escape(atob(p))));
+}
+
+// Show/hide the decoded ACCESS token (the API token, with permissions)
+document.getElementById("btn-access").addEventListener("click", async () => {
+  const pre = document.getElementById("access-token");
+  if (!pre.classList.contains("hidden")) {
+    pre.classList.add("hidden");
+    return;
+  }
+  const token = await auth0Client.getTokenSilently();
+  pre.textContent = JSON.stringify(decodeJwtPayload(token), null, 2);
+  pre.classList.remove("hidden");
+});
 
 init();

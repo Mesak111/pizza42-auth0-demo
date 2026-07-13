@@ -118,6 +118,24 @@ app.get("/api/orders", jwtCheck, async (req, res) => {
   }
 });
 
+// ── Save dietary preference to user_metadata ──
+// Any valid token may call this; it writes ONLY the caller's own profile.
+app.post("/api/preferences", jwtCheck, async (req, res) => {
+  try {
+    const userId = req.auth.payload.sub;
+    const vegetarian = Boolean(req.body.vegetarian);
+    await management.users.update(
+      { id: userId },
+      { user_metadata: { vegetarian } }
+    );
+    console.log(`Preference saved for ${userId}: vegetarian=${vegetarian}`);
+    res.json({ success: true, vegetarian });
+  } catch (err) {
+    console.error("Save preference error:", err);
+    res.status(500).json({ message: "Failed to save preference." });
+  }
+});
+
 // ── Global error handler — always return JSON ──
 app.use((err, req, res, next) => {
   console.error("API Error:", err.message);
